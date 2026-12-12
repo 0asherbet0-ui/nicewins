@@ -25,6 +25,7 @@ const [error, setError] = useState("");
 const [actionStatus, setActionStatus] = useState("");
 const [referralStatus, setReferralStatus] = useState("");
 const [opening, setOpening] = useState(false);
+const [retry, setRetry] = useState(0);
 const [expandedTerms, setExpandedTerms] = useState<Record<string, boolean>>({});
 
 async function openOffer(offerId: string) {
@@ -64,7 +65,9 @@ async function copyReferral(url: string) {
 }
 
 useEffect(() => {
+let cancelled = false;
 const init = async () => {
+setError("");
 const tg = window.Telegram?.WebApp;
 
 
@@ -87,6 +90,7 @@ const tg = window.Telegram?.WebApp;
 
     if (!response.ok) throw new Error(result.error);
 
+    if (cancelled) return;
     if (result.targetOfferId) setExpandedTerms({ [result.targetOfferId]: true });
     setData(result);
   } catch {
@@ -95,7 +99,8 @@ const tg = window.Telegram?.WebApp;
 };
 
 init();
-}, []);
+return () => { cancelled = true; };
+}, [retry]);
 
 const targetOfferId = data?.targetOfferId;
 useEffect(() => {
@@ -109,11 +114,11 @@ useEffect(() => {
 }, [targetOfferId]);
 
 if (error) {
-return <main style={{ padding: 30 }}>{error}</main>;
+return <main style={{ maxWidth: 520, margin: "auto", padding: 30 }}><h1>NiceWins</h1><p role="alert">{error}</p><button style={button} onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</button></main>;
 }
 
 if (!data) {
-return <main style={{ padding: 30 }}>Loading NiceWins…</main>;
+return <main style={{ padding: 30 }} role="status" aria-live="polite">Loading NiceWins…</main>;
 }
 
 return (
@@ -203,7 +208,7 @@ Welcome, {data.profile.name || "Partner"}!
   <DailyRewards />
 
   <footer style={{ color: "#8293A2", marginTop: 35, fontSize: 12 }}>
-    18+ · Play responsibly · Offer availability and legal restrictions vary by country.
+    18+ · Play responsibly · Offer availability and legal restrictions vary by country. NiceWins may receive compensation through affiliate links. Gambling involves financial risk.
   </footer>
 </main>
 );
